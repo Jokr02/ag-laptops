@@ -1,0 +1,18 @@
+# Verwaltet durch Ansible (Repository ag-laptops)
+[Unit]
+Description=AG-Konfiguration per ansible-pull holen und anwenden
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+Environment=ANSIBLE_PYTHON_INTERPRETER=auto_silent
+ExecStart=/usr/bin/ansible-pull \
+  --url {{ git_url }} \
+  --checkout main \
+  --directory /var/lib/ag-laptops \
+  --private-key /root/.ssh/ag_laptops_deploy \
+  --accept-host-key \
+  --inventory localhost, \
+  local.yml
+TimeoutStartSec=45min

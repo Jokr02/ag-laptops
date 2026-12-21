@@ -1,0 +1,24 @@
+---
+# Benutzer und Schreibtisch des Lehrer-Rechners (in der Schule ggf. in vars/schule.yml ueberschreiben)
+ag_lehrer_user: lehrer
+ag_lehrer_desktop: "/home/{{ ag_lehrer_user }}/Schreibtisch"
+ag_lehrer_veyon_starter: /usr/share/applications/veyon-master.desktop
+
+# Verknuepfungen zu den AG-Diensten; Adressen aus den vorhandenen Variablen
+ag_lehrer_links:
+  - datei: forgejo
+    name: "Forgejo (Projekte)"
+    url: "http://{{ server_fqdn }}:3000"
+    icon: applications-development
+  - datei: meshcentral
+    name: "MeshCentral (Fernwartung)"
+    url: "{{ meshcentral_url }}"
+    icon: preferences-desktop-remote-desktop
+  - datei: paketcache
+    name: "Paket-Cache (Statistik)"
+    url: "http://{{ server_fqdn }}:3142/acng-report.html"
+    icon: package-x-generic
+  - datei: austausch
+    name: "Austausch (Freigabe)"
+    url: "file:///mnt/austausch"
+    icon: folder-remote

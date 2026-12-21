@@ -1,0 +1,10 @@
+[Desktop Entry]
+# {{ ansible_managed }}
+Version=1.0
+Type=Application
+Name={{ item.name }}
+Comment={{ item.url }}
+Exec=xdg-open {{ item.url }}
+Icon={{ item.icon }}
+Terminal=false
+Categories=Network;

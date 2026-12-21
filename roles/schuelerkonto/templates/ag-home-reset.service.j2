@@ -1,0 +1,12 @@
+# Verwaltet durch Ansible (Repository ag-laptops)
+[Unit]
+Description=Home des Schuelerkontos beim Start zuruecksetzen
+After=local-fs.target
+Before=display-manager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/ag-home-reset --boot
+
+[Install]
+WantedBy=multi-user.target

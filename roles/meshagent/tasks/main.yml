@@ -1,0 +1,23 @@
+# Installationsskript vom eigenen MeshCentral-Server holen.
+# validate_certs: false, weil der Server ein selbst erstelltes Zertifikat hat.
+- name: MeshCentral-Installationsskript holen
+  ansible.builtin.get_url:
+    url: "{{ meshcentral_url }}/meshagents?script=1"
+    dest: /root/meshinstall.sh
+    mode: "0700"
+    validate_certs: false
+
+- name: MeshCentral-Agent installieren (nur beim ersten Mal)
+  ansible.builtin.command:
+    argv:
+      - /root/meshinstall.sh
+      - "{{ meshcentral_url }}"
+      - "{{ meshcentral_meshid }}"
+  args:
+    creates: /usr/local/mesh_services/meshagent/meshagent
+
+- name: MeshCentral-Agent laeuft
+  ansible.builtin.systemd_service:
+    name: meshagent
+    state: started
+    enabled: true

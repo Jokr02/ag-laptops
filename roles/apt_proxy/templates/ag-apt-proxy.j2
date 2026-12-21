@@ -1,0 +1,8 @@
+#!/bin/bash
+# Verwaltet durch Ansible (Repository ag-laptops)
+# Gibt den AG-Paket-Cache aus, wenn er erreichbar ist, sonst DIRECT.
+if timeout 1 bash -c 'exec 3<>/dev/tcp/{{ server_fqdn }}/{{ apt_proxy_port }}' 2>/dev/null; then
+  echo "http://{{ server_fqdn }}:{{ apt_proxy_port }}"
+else
+  echo "DIRECT"
+fi

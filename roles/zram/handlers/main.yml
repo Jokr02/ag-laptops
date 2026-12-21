@@ -1,0 +1,4 @@
+- name: zramswap neu starten
+  ansible.builtin.service:
+    name: zramswap
+    state: restarted

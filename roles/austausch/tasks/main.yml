@@ -1,0 +1,24 @@
+---
+- name: Werkzeuge fuer SMB-Freigaben
+  ansible.builtin.apt:
+    name: cifs-utils
+    state: present
+
+- name: Mount- und Automount-Unit fuer den Austausch
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    mode: "0644"
+  loop:
+    - mnt-austausch.mount
+    - mnt-austausch.automount
+  notify: systemd neu laden
+
+- name: Handler jetzt ausfuehren
+  ansible.builtin.meta: flush_handlers
+
+- name: Automount aktivieren
+  ansible.builtin.systemd_service:
+    name: mnt-austausch.automount
+    state: started
+    enabled: true

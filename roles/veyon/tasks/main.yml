@@ -1,0 +1,58 @@
+# Mint nennt sich anders als Ubuntu; das PPA braucht den Ubuntu-Namen
+# (Mint 22 = noble, Mint 27 = resolute)
+- name: Ubuntu-Basis von Mint ermitteln
+  ansible.builtin.shell: . /etc/os-release && echo "$UBUNTU_CODENAME"
+  register: ag_ubuntu_codename
+  changed_when: false
+
+- name: Alte PPA-Datei entfernen (stammte von apt_repository ppa:)
+  ansible.builtin.file:
+    path: "/etc/apt/sources.list.d/ppa_veyon_stable_{{ ag_ubuntu_codename.stdout }}.list"
+    state: absent
+
+- name: Veyon-PPA als deb822-Quelle (Schluessel liegt geprueft im Repo)
+  ansible.builtin.deb822_repository:
+    name: veyon-ppa
+    types: deb
+    uris: https://ppa.launchpadcontent.net/veyon/stable/ubuntu
+    suites: "{{ ag_ubuntu_codename.stdout }}"
+    components: main
+    signed_by: "{{ lookup('ansible.builtin.file', 'veyon-ppa.asc') }}"
+  register: ag_veyon_quelle
+
+- name: Paketlisten neu laden, wenn die Quelle neu ist
+  ansible.builtin.apt:
+    update_cache: true
+  when: ag_veyon_quelle.changed
+
+- name: Veyon installieren
+  ansible.builtin.apt:
+    name: veyon
+    state: present
+
+- name: Ordner fuer den oeffentlichen Lehrer-Schluessel
+  ansible.builtin.file:
+    path: /etc/veyon/keys/public/lehrer
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Oeffentlicher Lehrer-Schluessel
+  ansible.builtin.copy:
+    src: lehrer_public_key.pem
+    dest: /etc/veyon/keys/public/lehrer/key
+    owner: root
+    group: root
+    mode: "0444"
+  notify: Veyon neu starten
+
+- name: Veyon-Konfiguration aus der Laptop-Liste erzeugen
+  ansible.builtin.template:
+    src: veyon-config.json.j2
+    dest: /etc/veyon/ag-config.json
+    owner: root
+    group: root
+    mode: "0644"
+    validate: python3 -m json.tool %s
+  notify: Veyon-Konfiguration importieren

@@ -1,0 +1,11 @@
+# Verwaltet durch Ansible (Repository ag-laptops)
+[Unit]
+Description=AG-Austausch beim ersten Zugriff einbinden
+
+[Automount]
+Where=/mnt/austausch
+# Nach 10 Minuten ohne Zugriff wieder aushaengen
+TimeoutIdleSec=10min
+
+[Install]
+WantedBy=multi-user.target

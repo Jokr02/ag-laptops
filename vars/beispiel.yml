@@ -1,0 +1,15 @@
+# Beispiel: setup.sh erzeugt daraus vars/<umgebung>.yml
+domain: ag.internal
+server_fqdn: ag-server.ag.internal
+git_url: ssh://git@ag-server.ag.internal:2222/ag-infra/ag-laptops.git
+apt_proxy_port: 3142
+# Passwort des Schuelerkontos ag als Hash (openssl passwd -6)
+ag_konto_passwort_hash: "<Hash von openssl passwd -6>"
+# MeshCentral: Server und Geraetegruppe AG-Laptops
+meshcentral_url: "https://mesh.ag.internal"
+meshcentral_meshid: "<Mesh-ID aus MeshCentral>"
+
+# Laptops im Veyon-Raum (Rechnernamen ohne Domain)
+ag_laptops:
+  - ag-client-01
+  - ag-client-02

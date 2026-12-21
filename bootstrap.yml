@@ -1,0 +1,61 @@
+# Einmalig von ag-lehrer aus: neuen Laptop an ansible-pull anschliessen
+# Aufruf: ansible-playbook bootstrap.yml -i <laptop>, -u agadmin
+#         --private-key ~/.ssh/ag_admin -K -e umgebung=test -e rolle=schueler
+- name: Laptop an ansible-pull anschliessen
+  hosts: all
+  become: true
+  vars_files:
+    - "vars/{{ umgebung }}.yml"
+  vars:
+    rolle: schueler
+  tasks:
+    - name: Eingaben pruefen
+      ansible.builtin.assert:
+        that:
+          - umgebung in ['test', 'schule']
+          - rolle in ['schueler', 'lehrer']
+
+    - name: Ansible und Git installieren
+      ansible.builtin.apt:
+        name: [ansible, git]
+        update_cache: true
+
+    - name: SSH-Ordner fuer root
+      ansible.builtin.file:
+        path: /root/.ssh
+        state: directory
+        mode: "0700"
+
+    - name: Deploy-Key (nur lesen) ablegen
+      ansible.builtin.copy:
+        src: "{{ lookup('env', 'HOME') }}/.ssh/ag_laptops_deploy"
+        dest: /root/.ssh/ag_laptops_deploy
+        mode: "0600"
+
+    - name: Ordner fuer lokale Fakten
+      ansible.builtin.file:
+        path: /etc/ansible/facts.d
+        state: directory
+        mode: "0755"
+
+    - name: Umgebung und Rolle dieses Laptops hinterlegen
+      ansible.builtin.copy:
+        dest: /etc/ansible/facts.d/ag.fact
+        content: "{{ {'umgebung': umgebung, 'rolle': rolle} | to_nice_json }}\n"
+        mode: "0644"
+
+    - name: Dienst und Timer einrichten (gleiche Rolle wie im Pull)
+      ansible.builtin.include_role:
+        name: ag_pull
+
+    - name: Handler jetzt ausfuehren (systemd neu einlesen)
+      ansible.builtin.meta: flush_handlers
+
+    - name: Ersten ansible-pull ausfuehren und auf sein Ende warten
+      ansible.builtin.command: systemctl start ag-pull.service
+      changed_when: true
+
+    - name: Neustart, damit LightDM und logind die AG-Einstellungen laden
+      ansible.builtin.reboot:
+        reboot_timeout: 600
+      when: ansible_connection != 'local'

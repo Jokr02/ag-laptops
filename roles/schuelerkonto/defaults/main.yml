@@ -1,0 +1,5 @@
+ag_konto: ag
+ag_konto_name: "AG Schueler"
+# dialout: serielle Schnittstellen (Arduino), plugdev: USB-Geraete
+ag_konto_gruppen: [dialout, plugdev]
+ag_vorlage: /opt/ag-vorlage

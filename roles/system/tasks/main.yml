@@ -1,0 +1,6 @@
+---
+# Reste des Live-Systems vom Installations-Stick abschalten
+- name: casper-md5check abschalten (prueft nur das Live-Medium)
+  ansible.builtin.command: systemctl mask casper-md5check.service
+  args:
+    creates: /etc/systemd/system/casper-md5check.service

@@ -1,0 +1,21 @@
+- name: zram-tools installieren
+  ansible.builtin.apt:
+    name: zram-tools
+    state: present
+
+- name: zram konfigurieren (zstd, bis 50 Prozent des RAM)
+  ansible.builtin.copy:
+    dest: /etc/default/zramswap
+    content: |
+      # Verwaltet durch Ansible (Repository ag-laptops)
+      ALGO=zstd
+      PERCENT=50
+      PRIORITY=100
+    mode: "0644"
+  notify: zramswap neu starten
+
+- name: zramswap aktivieren
+  ansible.builtin.service:
+    name: zramswap
+    state: started
+    enabled: true

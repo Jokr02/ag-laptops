@@ -1,0 +1,11 @@
+# Verwaltet durch Ansible (Repository ag-laptops)
+[Unit]
+Description=ansible-pull beim Start und alle {{ ag_pull_intervall }}
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec={{ ag_pull_intervall }}
+RandomizedDelaySec=3min
+
+[Install]
+WantedBy=timers.target

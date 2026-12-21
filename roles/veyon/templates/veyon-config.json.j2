@@ -1,0 +1,18 @@
+{% set raum_uid = '{' ~ (veyon_raum | to_uuid) ~ '}' %}
+{
+    "Authentication": {
+        "Method": "1"
+    },
+    "BuiltinDirectory": {
+        "NetworkObjects": {
+            "JsonStoreArray": [
+                {{ {'Name': veyon_raum, 'Type': 2, 'Uid': raum_uid} | to_json }}{% for laptop in ag_laptops %},
+                {{ {'HostAddress': laptop ~ '.' ~ veyon_domain, 'Name': laptop, 'ParentUid': raum_uid, 'Type': 3, 'Uid': '{' ~ (laptop | to_uuid) ~ '}'} | to_json }}{% endfor %}
+
+            ]
+        }
+    },
+    "Network": {
+        "VeyonServerPort": "11100"
+    }
+}

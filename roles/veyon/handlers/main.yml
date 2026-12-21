@@ -1,0 +1,8 @@
+- name: Veyon-Konfiguration importieren
+  ansible.builtin.command: veyon-cli config import /etc/veyon/ag-config.json
+  notify: Veyon neu starten
+
+- name: Veyon neu starten
+  ansible.builtin.systemd_service:
+    name: veyon
+    state: restarted

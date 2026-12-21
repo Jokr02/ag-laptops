@@ -1,0 +1,25 @@
+# Wird von ansible-pull auf jedem Laptop ausgefuehrt
+- name: AG-Laptop einrichten
+  hosts: localhost
+  connection: local
+  become: true
+  vars:
+    umgebung: "{{ ansible_facts['ansible_local']['ag']['umgebung'] }}"
+    rolle: "{{ ansible_facts['ansible_local']['ag']['rolle'] }}"
+  pre_tasks:
+    - name: Werte der Umgebung laden
+      ansible.builtin.include_vars: "vars/{{ umgebung }}.yml"
+  roles:
+    - ag_pull
+    - system
+    - apt_proxy
+    - updates
+    - zram
+    - software
+    - austausch
+    - meshagent
+    - veyon
+    - role: schuelerkonto
+      when: rolle == 'schueler'
+    - role: lehrer_desktop
+      when: rolle == 'lehrer'

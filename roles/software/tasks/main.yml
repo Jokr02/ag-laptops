@@ -1,0 +1,21 @@
+- name: AG-Software installieren
+  ansible.builtin.apt:
+    name: "{{ ag_software }}"
+    state: present
+    install_recommends: false
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Flathub als Quelle sicherstellen
+  community.general.flatpak_remote:
+    name: flathub
+    flatpakrepo_url: https://dl.flathub.org/repo/flathub.flatpakrepo
+    method: system
+    state: present
+
+- name: AG-Software als Flatpak installieren
+  community.general.flatpak:
+    name: "{{ ag_flatpaks }}"
+    remote: flathub
+    method: system
+    state: present

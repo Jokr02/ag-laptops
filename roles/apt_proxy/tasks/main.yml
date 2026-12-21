@@ -1,0 +1,13 @@
+- name: Proxy-Erkennungsskript ablegen
+  ansible.builtin.template:
+    src: ag-apt-proxy.j2
+    dest: /usr/local/bin/ag-apt-proxy
+    mode: "0755"
+
+- name: apt anweisen, das Skript zu verwenden
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/01ag-proxy
+    content: |
+      // Verwaltet durch Ansible (Repository ag-laptops)
+      Acquire::http::Proxy-Auto-Detect "/usr/local/bin/ag-apt-proxy";
+    mode: "0644"

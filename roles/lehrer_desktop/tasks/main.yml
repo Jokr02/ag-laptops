@@ -1,0 +1,39 @@
+---
+- name: Ordner fuer eigene Menueeintraege
+  ansible.builtin.file:
+    path: /usr/local/share/applications
+    state: directory
+    mode: "0755"
+
+- name: Menueeintraege fuer die AG-Dienste
+  ansible.builtin.template:
+    src: link.desktop.j2
+    dest: "/usr/local/share/applications/ag-{{ item.datei }}.desktop"
+    mode: "0644"
+  loop: "{{ ag_lehrer_links }}"
+
+- name: Schreibtisch-Ordner des Lehrers
+  ansible.builtin.file:
+    path: "{{ ag_lehrer_desktop }}"
+    state: directory
+    owner: "{{ ag_lehrer_user }}"
+    group: "{{ ag_lehrer_user }}"
+    mode: "0755"
+
+- name: Verknuepfungen auf dem Schreibtisch
+  ansible.builtin.template:
+    src: link.desktop.j2
+    dest: "{{ ag_lehrer_desktop }}/ag-{{ item.datei }}.desktop"
+    owner: "{{ ag_lehrer_user }}"
+    group: "{{ ag_lehrer_user }}"
+    mode: "0755"
+  loop: "{{ ag_lehrer_links }}"
+
+- name: Veyon Master auf den Schreibtisch
+  ansible.builtin.copy:
+    src: "{{ ag_lehrer_veyon_starter }}"
+    remote_src: true
+    dest: "{{ ag_lehrer_desktop }}/veyon-master.desktop"
+    owner: "{{ ag_lehrer_user }}"
+    group: "{{ ag_lehrer_user }}"
+    mode: "0755"

@@ -1,0 +1,4 @@
+- name: Automatische Updates von Linux Mint einschalten
+  ansible.builtin.command:
+    cmd: mintupdate-automation upgrade enable
+    creates: /var/lib/linuxmint/mintupdate-automatic-upgrades-enabled

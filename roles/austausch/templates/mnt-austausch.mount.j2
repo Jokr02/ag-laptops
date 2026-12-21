@@ -1,0 +1,14 @@
+# Verwaltet durch Ansible (Repository ag-laptops)
+[Unit]
+Description=AG-Austausch-Freigabe auf ag-server
+After=network-online.target
+Wants=network-online.target
+
+[Mount]
+What=//{{ server_fqdn }}/austausch
+Where=/mnt/austausch
+Type=cifs
+# Gastzugang; Rechte regelt der Server, lokal darf jeder Benutzer schreiben
+Options=guest,vers=3.1.1,uid=0,gid=0,file_mode=0666,dir_mode=0777,_netdev
+# Ist der Server nicht erreichbar, nach 10 Sekunden aufgeben statt zu haengen
+TimeoutSec=10

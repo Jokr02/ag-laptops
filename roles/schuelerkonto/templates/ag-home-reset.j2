@@ -1,0 +1,13 @@
+#!/bin/bash
+# Verwaltet durch Ansible (Repository ag-laptops)
+# Setzt das Home des Schuelerkontos auf die Vorlage zurueck.
+# Aufruf durch LightDM (Benutzer in $USER) oder beim Systemstart mit --boot.
+set -eu
+KONTO="{{ ag_konto }}"
+if [ "${1:-}" != "--boot" ] && [ "${USER:-}" != "$KONTO" ]; then
+  exit 0
+fi
+mkdir -p "/home/$KONTO"
+rsync -a --delete "{{ ag_vorlage }}/" "/home/$KONTO/"
+chown -R "$KONTO:$KONTO" "/home/$KONTO"
+chmod 700 "/home/$KONTO"

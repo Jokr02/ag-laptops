@@ -1,0 +1,83 @@
+- name: rsync sicherstellen
+  ansible.builtin.apt:
+    name: rsync
+    state: present
+
+- name: Schuelerkonto anlegen
+  ansible.builtin.user:
+    name: "{{ ag_konto }}"
+    comment: "{{ ag_konto_name }}"
+    shell: /bin/bash
+    groups: "{{ ag_konto_gruppen }}"
+    append: true
+    password: "{{ ag_konto_passwort_hash }}"
+    update_password: always
+    create_home: true
+
+- name: Vorlage aus /etc/skel erzeugen (nur beim ersten Mal)
+  ansible.builtin.command:
+    cmd: cp -aT /etc/skel {{ ag_vorlage }}
+    creates: "{{ ag_vorlage }}"
+
+- name: Eigene Dateien in die Vorlage legen
+  ansible.builtin.copy:
+    src: vorlage/
+    dest: "{{ ag_vorlage }}/"
+    owner: root
+    group: root
+    mode: preserve
+
+- name: Verknuepfung zum Austausch auf dem Schreibtisch der Vorlage
+  ansible.builtin.file:
+    src: /mnt/austausch
+    dest: "{{ ag_vorlage }}/Schreibtisch/Austausch"
+    state: link
+    force: true
+
+- name: Reset-Skript ablegen
+  ansible.builtin.template:
+    src: ag-home-reset.j2
+    dest: /usr/local/sbin/ag-home-reset
+    mode: "0755"
+
+- name: LightDM ruft das Reset-Skript vor jeder Sitzung auf
+  ansible.builtin.copy:
+    dest: /etc/lightdm/lightdm.conf.d/50-ag-home-reset.conf
+    content: |
+      # Verwaltet durch Ansible (Repository ag-laptops)
+      [Seat:*]
+      session-setup-script=/usr/local/sbin/ag-home-reset
+    mode: "0644"
+
+- name: Reset-Dienst fuer den Systemstart
+  ansible.builtin.template:
+    src: ag-home-reset.service.j2
+    dest: /etc/systemd/system/ag-home-reset.service
+    mode: "0644"
+  notify: systemd neu einlesen
+
+- name: Handler sofort ausfuehren
+  ansible.builtin.meta: flush_handlers
+
+- name: Reset-Dienst aktivieren
+  ansible.builtin.systemd_service:
+    name: ag-home-reset.service
+    enabled: true
+
+- name: Ordner fuer logind-Einstellungen anlegen
+  ansible.builtin.file:
+    path: /etc/systemd/logind.conf.d
+    state: directory
+    mode: "0755"
+
+- name: Beim Abmelden alle Prozesse des Schuelerkontos beenden
+  ansible.builtin.copy:
+    dest: /etc/systemd/logind.conf.d/50-ag-konto.conf
+    content: |
+      # Verwaltet durch Ansible (Repository ag-laptops)
+      # Wirkt erst nach einem Neustart des Laptops.
+      [Login]
+      KillUserProcesses=yes
+      KillOnlyUsers={{ ag_konto }}
+      UserStopDelaySec=0
+    mode: "0644"

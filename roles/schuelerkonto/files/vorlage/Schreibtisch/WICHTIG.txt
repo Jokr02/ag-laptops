@@ -1,0 +1,7 @@
+Willkommen in der Robotik-AG!
+
+Dieses Konto wird bei jeder Anmeldung zurueckgesetzt.
+Alles, was du hier lokal speicherst, ist danach WEG.
+
+Speichere deine Arbeit immer in Forgejo:
+http://ag-server.ag.internal:3000

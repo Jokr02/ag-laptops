@@ -1,0 +1,13 @@
+# AG-Software aus den Paketquellen (laeuft ueber den Cache)
+ag_software:
+  - git
+  - thonny
+  - openscad
+  - kicad
+  - kicad-symbols
+  - kicad-footprints
+  - kicad-templates
+
+# AG-Software als Flatpak von Flathub (nicht in den Paketquellen)
+ag_flatpaks:
+  - org.freecad.FreeCAD
