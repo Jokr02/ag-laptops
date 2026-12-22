@@ -17,7 +17,8 @@
     - zram
     - software
     - austausch
-    - meshagent
+    - role: meshagent
+      when: meshcentral_meshid | default('') | length > 0
     - veyon
     - role: schuelerkonto
       when: rolle == 'schueler'
