@@ -1,9 +1,29 @@
 # ag-laptops
 
-Konfiguration der AG-Laptops. Jeder Laptop holt sich dieses Repository
-per ansible-pull (systemd-Timer: beim Start und alle 30 Minuten) und
-wendet local.yml auf sich selbst an.
+Konfiguration der Laptops einer Schul-AG (Linux Mint 22 und 27). Jeder Laptop
+holt sich dieses Repo alle 30 Minuten vom eigenen Forgejo-Server und wendet es
+auf sich selbst an (`ansible-pull`).
 
-Regeln:
-- Keine Geheimnisse im Klartext. Die Laptops lesen mit einem Deploy-Key.
-- Aenderungen immer zuerst auf einem Test-Client pruefen.
+**Eingerichtet wird alles über den Assistenten im Schwester-Repo `ag-server`.**
+Dort steht auch die Anleitung.
+
+## Rollen
+
+- **schueler:** Software, Austauschordner, Fernwartung, Veyon und das
+  gemeinsame Konto `ag`, dessen Ordner bei jeder Anmeldung zurückgesetzt wird
+- **lehrer:** dieselbe Software, dazu Veyon Master und Starter auf dem
+  Schreibtisch, ohne Zurücksetzen
+
+## Aufbau des Repos
+
+- `local.yml`: Playbook, das jeder Laptop ausführt
+- `bootstrap.yml`: einmalige Aufnahme eines neuen Laptops
+- `vars/beispiel.yml`: Vorlage für die Werte einer Umgebung
+- `roles/`: die einzelnen Bausteine
+
+Alle Laptops können dieses Repo lesen. Passwörter im Klartext, private Schlüssel
+und Namen von Kindern gehören deshalb nicht hinein.
+
+## Lizenz
+
+MIT, siehe `LICENSE`.
