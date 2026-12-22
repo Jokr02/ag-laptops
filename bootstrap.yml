@@ -15,6 +15,19 @@
           - umgebung is match('^[a-z][a-z0-9]*$')
           - rolle in ['schueler', 'lehrer']
 
+    - name: Rechnernamen setzen (nur wenn angegeben)
+      ansible.builtin.hostname:
+        name: "{{ laptop_name }}"
+        use: systemd
+      when: laptop_name is defined
+
+    - name: Rechnernamen in /etc/hosts eintragen
+      ansible.builtin.lineinfile:
+        path: /etc/hosts
+        regexp: '^127\.0\.1\.1\s'
+        line: "127.0.1.1 {{ laptop_name }}"
+      when: laptop_name is defined
+
     - name: Ansible und Git installieren
       ansible.builtin.apt:
         name: [ansible, git]
