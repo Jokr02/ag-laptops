@@ -27,6 +27,9 @@
         <value type="string" value="mintinstall.desktop"/>
         <value type="string" value="xfce4-taskmanager.desktop"/>
       </property>
+      <property name="recent" type="array">
+        <value type="string" value="ag-arduino-ide.desktop"/>
+      </property>
     </property>
     <property name="plugin-2" type="empty"/>
     <property name="plugin-3" type="empty">
@@ -56,6 +59,9 @@
       <property name="icon-size" type="empty"/>
       <property name="names-visible" type="empty"/>
       <property name="show-frame" type="empty"/>
+      <property name="known-items" type="array">
+        <value type="string" value="Veyon"/>
+      </property>
     </property>
     <property name="plugin-9" type="empty"/>
     <property name="plugin-10" type="empty"/>

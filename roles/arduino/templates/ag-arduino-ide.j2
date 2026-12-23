@@ -1,0 +1,24 @@
+#!/bin/bash
+# Verwaltet durch Ansible (Repository ag-laptops)
+# Startet die Arduino IDE mit den zentral installierten Board-Paketen.
+# Die Einstellungen werden angelegt, wenn sie fehlen, also nach jedem Home-Reset.
+set -eu
+einstellungen=$HOME/.arduinoIDE
+mkdir -p "$einstellungen"
+if [ ! -e "$einstellungen/arduino-cli.yaml" ]; then
+  cat > "$einstellungen/arduino-cli.yaml" <<EOF
+board_manager:
+  additional_urls:
+{% for url in arduino_board_urls %}
+    - {{ url }}
+{% endfor %}
+directories:
+  data: {{ arduino_pfad }}/data
+  downloads: $HOME/.cache/arduino/staging
+  user: $HOME/Arduino
+EOF
+fi
+if [ ! -e "$einstellungen/settings.json" ]; then
+  echo '{ "arduino.checkForUpdates": false }' > "$einstellungen/settings.json"
+fi
+exec /opt/arduino-ide_{{ arduino_ide_version }}_Linux_64bit/arduino-ide "$@"

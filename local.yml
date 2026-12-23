@@ -24,3 +24,4 @@
       when: rolle == 'schueler'
     - role: lehrer_desktop
       when: rolle == 'lehrer'
+    - role: arduino

@@ -1,0 +1,197 @@
+---
+- name: Hilfsprogramme fuer die Arduino IDE
+  ansible.builtin.apt:
+    name: [unzip, python3]
+    state: present
+
+- name: Ordner fuer Board-Pakete
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - "{{ arduino_pfad }}"
+    - "{{ arduino_pfad }}/data"
+    - "{{ arduino_pfad }}/cli-{{ arduino_cli_version }}"
+
+# --- Arduino IDE ---
+- name: Ist diese Version der IDE schon da?
+  ansible.builtin.stat:
+    path: "/opt/arduino-ide_{{ arduino_ide_version }}_Linux_64bit/arduino-ide"
+  register: arduino_ide_da
+
+- name: Arduino IDE installieren
+  when: not arduino_ide_da.stat.exists
+  block:
+    - name: Arduino IDE herunterladen
+      ansible.builtin.get_url:
+        url: "https://github.com/arduino/arduino-ide/releases/download/{{ arduino_ide_version }}/arduino-ide_{{ arduino_ide_version }}_Linux_64bit.zip"
+        dest: /var/tmp/arduino-ide.zip
+        checksum: "sha256:{{ arduino_ide_sha256 }}"
+        mode: "0644"
+
+    - name: Alte Versionen suchen
+      ansible.builtin.find:
+        paths: /opt
+        patterns: "arduino-ide_*_Linux_64bit"
+        file_type: directory
+      register: arduino_ide_alt
+
+    - name: Alte Versionen entfernen
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      loop: "{{ arduino_ide_alt.files }}"
+      loop_control:
+        label: "{{ item.path }}"
+
+    - name: Arduino IDE entpacken
+      ansible.builtin.unarchive:
+        src: /var/tmp/arduino-ide.zip
+        dest: /opt
+        remote_src: true
+        owner: root
+        group: root
+
+    - name: Download entfernen
+      ansible.builtin.file:
+        path: /var/tmp/arduino-ide.zip
+        state: absent
+
+- name: Chrome-Sandbox der IDE braucht setuid root
+  ansible.builtin.file:
+    path: "/opt/arduino-ide_{{ arduino_ide_version }}_Linux_64bit/chrome-sandbox"
+    owner: root
+    group: root
+    mode: "4755"
+
+# --- Board-Pakete und Bibliotheken ---
+- name: arduino-cli installieren
+  ansible.builtin.get_url:
+    url: "https://github.com/arduino/arduino-cli/releases/download/v{{ arduino_cli_version }}/arduino-cli_{{ arduino_cli_version }}_Linux_64bit.tar.gz"
+    dest: "{{ arduino_pfad }}/cli-{{ arduino_cli_version }}.tar.gz"
+    checksum: "sha256:{{ arduino_cli_sha256 }}"
+    mode: "0644"
+
+- name: arduino-cli entpacken
+  ansible.builtin.unarchive:
+    src: "{{ arduino_pfad }}/cli-{{ arduino_cli_version }}.tar.gz"
+    dest: "{{ arduino_pfad }}/cli-{{ arduino_cli_version }}"
+    remote_src: true
+    owner: root
+    group: root
+    creates: "{{ arduino_pfad }}/cli-{{ arduino_cli_version }}/arduino-cli"
+
+- name: Einstellungen fuer arduino-cli
+  ansible.builtin.template:
+    src: arduino-cli.yaml.j2
+    dest: "{{ arduino_pfad }}/arduino-cli.yaml"
+    mode: "0644"
+
+- name: Welche Board-Pakete sind schon da?
+  ansible.builtin.stat:
+    path: "{{ arduino_pfad }}/data/packages/{{ item.paket }}/hardware/{{ item.arch }}/{{ item.version }}"
+  loop: "{{ arduino_boards }}"
+  loop_control:
+    label: "{{ item.paket }}:{{ item.arch }}@{{ item.version }}"
+  register: arduino_boards_da
+
+- name: Welche Bibliotheken sind schon da?
+  ansible.builtin.stat:
+    path: "{{ arduino_pfad }}/data/libraries/{{ item | replace(' ', '_') }}"
+  loop: "{{ arduino_bibliotheken }}"
+  register: arduino_bibliotheken_da
+
+- name: Fehlendes installieren
+  vars:
+    arduino_cli: "{{ arduino_pfad }}/cli-{{ arduino_cli_version }}/arduino-cli"
+    arduino_cli_config: "{{ arduino_pfad }}/arduino-cli.yaml"
+    arduino_fehlt: >-
+      {{ (arduino_boards_da.results + arduino_bibliotheken_da.results)
+         | rejectattr('stat.exists') | list | length > 0 }}
+  when: arduino_fehlt
+  block:
+    - name: Paketlisten aktualisieren
+      ansible.builtin.command:
+        argv: ["{{ arduino_cli }}", --config-file, "{{ arduino_cli_config }}", update]
+      changed_when: true
+
+    - name: Board-Pakete installieren (dauert beim ersten Mal lange)
+      ansible.builtin.command:
+        argv:
+          - "{{ arduino_cli }}"
+          - --config-file
+          - "{{ arduino_cli_config }}"
+          - --no-color
+          - core
+          - install
+          - "{{ item.item.paket }}:{{ item.item.arch }}@{{ item.item.version }}"
+      loop: "{{ arduino_boards_da.results | rejectattr('stat.exists') | list }}"
+      loop_control:
+        label: "{{ item.item.paket }}:{{ item.item.arch }}@{{ item.item.version }}"
+      changed_when: true
+
+    - name: Bibliotheken installieren
+      ansible.builtin.command:
+        argv: ["{{ arduino_cli }}", --config-file, "{{ arduino_cli_config }}", lib, install, "{{ item.item }}"]
+      loop: "{{ arduino_bibliotheken_da.results | rejectattr('stat.exists') | list }}"
+      loop_control:
+        label: "{{ item.item }}"
+      changed_when: true
+
+    - name: Downloads wieder loeschen
+      ansible.builtin.file:
+        path: /var/tmp/ag-arduino-download
+        state: absent
+
+# Der ESP8266-Kern will diese Datei beim Kompilieren anlegen. Schueler duerfen
+# dort nicht schreiben; ist sie leer schon da, laesst er sie in Ruhe.
+- name: Leere Hilfsdatei fuer ESP8266
+  ansible.builtin.copy:
+    content: ""
+    dest: "{{ arduino_pfad }}/data/packages/esp8266/hardware/esp8266/{{ item.version }}/cores/esp8266/CommonHFile.h"
+    mode: "0644"
+  loop: "{{ arduino_boards | selectattr('paket', 'equalto', 'esp8266') | list }}"
+  loop_control:
+    label: "{{ item.version }}"
+
+# --- Start ---
+- name: Startskript
+  ansible.builtin.template:
+    src: ag-arduino-ide.j2
+    dest: /usr/local/bin/ag-arduino-ide
+    mode: "0755"
+
+- name: Ordner fuer eigene Menueeintraege
+  ansible.builtin.file:
+    path: /usr/local/share/applications
+    state: directory
+    mode: "0755"
+
+- name: Fester Pfad auf die aktuelle Version
+  ansible.builtin.file:
+    src: "/opt/arduino-ide_{{ arduino_ide_version }}_Linux_64bit"
+    dest: /opt/arduino-ide
+    state: link
+
+- name: Fester Pfad auf die aktuelle Version
+  ansible.builtin.file:
+    src: "/opt/arduino-ide_{{ arduino_ide_version }}_Linux_64bit"
+    dest: /opt/arduino-ide
+    state: link
+
+- name: Eintrag im Startmenue
+  ansible.builtin.copy:
+    dest: /usr/local/share/applications/ag-arduino-ide.desktop
+    content: |
+      [Desktop Entry]
+      Type=Application
+      Name=Arduino IDE
+      Comment=Arduino, ESP32 und ESP8266 programmieren
+      Exec=/usr/local/bin/ag-arduino-ide
+      Icon=/opt/arduino-ide/resources/app/resources/icons/512x512.png
+      Categories=Development;Electronics;
+      StartupWMClass=Arduino IDE
+    mode: "0644"

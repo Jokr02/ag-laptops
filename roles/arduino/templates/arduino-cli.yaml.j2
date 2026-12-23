@@ -1,0 +1,11 @@
+# Verwaltet durch Ansible (Repository ag-laptops)
+# Damit installiert Ansible die Board-Pakete und Bibliotheken.
+board_manager:
+  additional_urls:
+{% for url in arduino_board_urls %}
+    - {{ url }}
+{% endfor %}
+directories:
+  data: {{ arduino_pfad }}/data
+  downloads: /var/tmp/ag-arduino-download
+  user: {{ arduino_pfad }}/data

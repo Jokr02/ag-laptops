@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Arduino IDE
+Comment=Arduino, ESP32 und ESP8266 programmieren
+Exec=/usr/local/bin/ag-arduino-ide
+Icon=/opt/arduino-ide/resources/app/resources/icons/512x512.png
+Categories=Development;Electronics;
+StartupWMClass=Arduino IDE
